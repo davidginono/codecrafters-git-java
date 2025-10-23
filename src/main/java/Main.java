@@ -65,44 +65,44 @@ public class Main {
       case "hash-object" -> {
         String file = args[2];
         try {
-          byte[] contents = Files.readAllBytes(Paths.get("./"+ file));
-          String data = contents.toString();
-        
-          byte[] content = data.getBytes(StandardCharsets.UTF_8);
-          String header = "blob " + content.length + "\0";
-          byte[] headerBytes = header.getBytes(StandardCharsets.UTF_8);
-          
-          byte[] full = new byte[headerBytes.length + content.length];
-          System.arraycopy(headerBytes, 0, full, 0, headerBytes.length);
-          System.arraycopy(content, 0, full, headerBytes.length, content.length);
-          
-          try {
+            // 1) Reading raw bytes
+            byte[] content = Files.readAllBytes(Paths.get("./" + file));
+    
+            // 2) Building header using byte length, and concatenate as bytes
+            String header = "blob " + content.length + "\0";
+            byte[] headerBytes = header.getBytes(StandardCharsets.UTF_8);
+    
+            byte[] full = new byte[headerBytes.length + content.length];
+            System.arraycopy(headerBytes, 0, full, 0, headerBytes.length);
+            System.arraycopy(content, 0, full, headerBytes.length, content.length);
+    
+            // 3) Hash (SHA-1 for classic Git)
             MessageDigest md = MessageDigest.getInstance("SHA-1");
             byte[] hash = md.digest(full);
+    
+            // 4) Hex encoding
             StringBuilder builder = new StringBuilder();
-            for (byte b : hash) {
-              builder.append(String.format("%02x", b));
-            }
+            for (byte b : hash) builder.append(String.format("%02x", b));
             String hpath = builder.toString();
-            new File(".git/objects/", hpath.substring(0,2)).mkdir();
-            File theFile = new File(".git/objects/"+hpath.substring(0,2), hpath.substring(2));
+    
+            // 5) Creating directories
+            File dir = new File(".git/objects", hpath.substring(0, 2));
+            if (!dir.exists()) dir.mkdirs();
+    
+            // 6) Writing zlib-compressed object; ensure stream is finished/closed
+            File theFile = new File(dir, hpath.substring(2));
             try (FileOutputStream fos = new FileOutputStream(theFile);
-              DeflaterOutputStream dos = new DeflaterOutputStream(fos);)
-            {
-              dos.write(full);
-              System.out.println(hpath);
-            } catch (Exception e) {
-              // TODO: handle exception
+                 DeflaterOutputStream dos = new DeflaterOutputStream(fos)) {
+                dos.write(full);
+                // dos.finish(); // optional; close() will call finish()
             }
-          } catch (NoSuchAlgorithmException e) {
-            // TODO Auto-generated catch block
+    
+            System.out.println(hpath);
+        } catch (Exception e) {
             e.printStackTrace();
-          }
-        } catch (IOException e) {
-          // TODO Auto-generated catch block
-          e.printStackTrace();
         }
-      }
+    }
+    
       default -> System.out.println("Unknown command: " + command);
     }
   }
