@@ -68,11 +68,17 @@ public class Main {
           byte[] contents = Files.readAllBytes(Paths.get("./"+ file));
           String data = contents.toString();
           int l=data.length();
-          String header = "blob "+ l +"\0"+data;
-          byte[] byteHeader = header.getBytes(StandardCharsets.UTF_8);
+          byte[] content = data.getBytes(StandardCharsets.UTF_8);
+          String header = "blob " + content.length + "\0";
+          byte[] headerBytes = header.getBytes(StandardCharsets.UTF_8);
+          
+          byte[] full = new byte[headerBytes.length + content.length];
+          System.arraycopy(headerBytes, 0, full, 0, headerBytes.length);
+          System.arraycopy(content, 0, full, headerBytes.length, content.length);
+          
           try {
             MessageDigest md = MessageDigest.getInstance("SHA-1");
-            byte[] hash = md.digest(byteHeader);
+            byte[] hash = md.digest(full);
             StringBuilder builder = new StringBuilder();
             for (byte b : hash) {
               builder.append(String.format("%02x", b));
@@ -82,7 +88,7 @@ public class Main {
             File theFile = new File(".git/objects/"+hpath.substring(0,2), hpath.substring(2));
             try (FileOutputStream fos = new FileOutputStream(theFile)) {
               DeflaterOutputStream dos = new DeflaterOutputStream(fos);
-              dos.write(byteHeader);
+              dos.write(full);
               System.out.println(hpath);
             } catch (Exception e) {
               // TODO: handle exception
