@@ -67,7 +67,7 @@ public class Main {
         try {
           byte[] contents = Files.readAllBytes(Paths.get("./"+ file));
           String data = contents.toString();
-          int l=data.length();
+        
           byte[] content = data.getBytes(StandardCharsets.UTF_8);
           String header = "blob " + content.length + "\0";
           byte[] headerBytes = header.getBytes(StandardCharsets.UTF_8);
@@ -86,8 +86,9 @@ public class Main {
             String hpath = builder.toString();
             new File(".git/objects/", hpath.substring(0,2)).mkdir();
             File theFile = new File(".git/objects/"+hpath.substring(0,2), hpath.substring(2));
-            try (FileOutputStream fos = new FileOutputStream(theFile)) {
-              DeflaterOutputStream dos = new DeflaterOutputStream(fos);
+            try (FileOutputStream fos = new FileOutputStream(theFile);
+              DeflaterOutputStream dos = new DeflaterOutputStream(fos);)
+            {
               dos.write(full);
               System.out.println(hpath);
             } catch (Exception e) {
