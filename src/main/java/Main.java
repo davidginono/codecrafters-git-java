@@ -1,6 +1,10 @@
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.Paths;
+import java.util.zip.DataFormatException;
+import java.util.zip.Inflater; 
 
 public class Main {
   public static void main(String[] args){
@@ -25,6 +29,31 @@ public class Main {
         } catch (IOException e) {
           throw new RuntimeException(e);
         }
+      }
+      case "cat-file" ->{
+          final String objectHash = args[2];
+          final String objectFolder = objectHash.substring(0,2);
+          final String objectFile =objectHash.substring(2);
+          try {
+            byte[] contents = Files.readAllBytes(Paths.get(".git/objects/"+objectFolder+"/" + objectFile));
+            Inflater inflater = new Inflater();
+            inflater.setInput(contents);
+            try (ByteArrayOutputStream outputStream = new ByteArrayOutputStream()) {
+              byte[] buffer = new byte[1024];
+
+              while(!inflater.finished()){
+              int count = inflater.inflate(buffer);
+              outputStream.write(buffer, 0, count);
+              }
+
+            String decompressedString = outputStream.toString();
+            System.out.print(decompressedString.substring(decompressedString.indexOf("\0")+1));
+            } catch (DataFormatException e) {
+              throw new RuntimeException(e);
+            }
+          } catch (IOException e) {
+            throw new RuntimeException(e);
+          }
       }
       default -> System.out.println("Unknown command: " + command);
     }
