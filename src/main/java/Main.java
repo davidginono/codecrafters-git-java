@@ -140,6 +140,7 @@ public class Main {
     case "write-tree" ->{
       try {
         String treeSha = writeTree(new File("."));
+        System.out.println("hello");
         System.out.println(treeSha);
       } catch (Exception e) {
         // TODO: handle exception
