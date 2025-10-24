@@ -1,7 +1,9 @@
 import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.nio.Buffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -14,7 +16,7 @@ import java.util.zip.DeflaterOutputStream;
 import java.util.zip.Inflater; 
 
 public class Main {
-  public static void main(String[] args){
+  public static void main(String[] args) throws IOException, DataFormatException{
     // You can use print statements as follows for debugging, they'll be visible when running tests.
     System.err.println("Logs from your program will appear here!");
 
@@ -42,7 +44,7 @@ public class Main {
           final String objectFolder = objectHash.substring(0,2);
           final String objectFile =objectHash.substring(2);
           try {
-            byte[] contents = Files.readAllBytes(Paths.get(".git/objects/"+objectFolder+"/" + objectFile));
+            byte[] contents = Files.readAllBytes(Paths.get(".git/objects/"+ objectFolder+ "/" + objectFile));
             Inflater inflater = new Inflater();
             inflater.setInput(contents);
             try (ByteArrayOutputStream outputStream = new ByteArrayOutputStream()) {
@@ -53,8 +55,9 @@ public class Main {
               outputStream.write(buffer, 0, count);
               }
 
-            String decompressedString = outputStream.toString();
-            System.out.print(decompressedString.substring(decompressedString.indexOf("\0")+1));
+             String decompressedString = outputStream.toString();
+             System.out.print(decompressedString.substring(decompressedString.indexOf("\0")+1));
+
             } catch (DataFormatException e) {
               throw new RuntimeException(e);
             }
@@ -101,6 +104,38 @@ public class Main {
         } catch (Exception e) {
             e.printStackTrace();
         }
+    }
+    case "ls-tree" ->{
+      String sha = args[2];
+      try {
+        byte[] contents = Files.readAllBytes(Paths.get(".git/objects/"+sha.substring(0,2)+"/"+sha.substring(2)));
+        Inflater inflater = new Inflater();
+        inflater.setInput(contents);
+        try (ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
+          byte[] b = new byte[1024];
+          while(!inflater.finished()){
+            int size =inflater.inflate(b);
+            baos.write(b,0,size);
+          }
+          String[] decom = baos.toString().split("\0");
+          for(int n =0; n< decom.length; n++){
+            if(n>=1){
+              String[] sub = decom[n].split(" ");
+              if (sub.length<2) {
+                break;
+              } else {
+                String fileName =sub[1];
+                System.out.println(fileName);
+              }
+            }
+          }
+
+        } catch (IOException e) {
+          // TODO: handle exception
+        }
+      } catch (FileNotFoundException e) {
+        // TODO: handle exception
+      }
     }
     
       default -> System.out.println("Unknown command: " + command);
