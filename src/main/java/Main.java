@@ -200,7 +200,7 @@ public class Main {
       }
       mode = "100644";
 
-    }
+    } 
      
       baos.write((mode +" "+ name).getBytes(StandardCharsets.UTF_8));
       baos.write(0);
