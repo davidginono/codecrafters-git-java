@@ -16,7 +16,7 @@ import java.util.zip.DeflaterOutputStream;
 import java.util.zip.Inflater; 
 
 public class Main {
-  public static void main(String[] args) throws IOException, DataFormatException{
+  public static void main(String[] args) throws IOException, DataFormatException, NoSuchAlgorithmException{
     // You can use print statements as follows for debugging, they'll be visible when running tests.
     System.err.println("Logs from your program will appear here!");
 
@@ -138,14 +138,14 @@ public class Main {
       }
     }
     case "write-tree" ->{
-      try {
+      
         String treeSha = writeTree(new File("."));
-        System.out.println("hello");
+        //System.out.println("hello");
         System.out.println(treeSha);
-      } catch (Exception e) {
+      
         // TODO: handle exception
-      }
-    }
+    } 
+    
     
       default -> System.out.println("Unknown command: " + command);
     }
