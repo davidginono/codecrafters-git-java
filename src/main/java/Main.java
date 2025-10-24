@@ -211,11 +211,8 @@ public class Main {
 
   byte[] raw = baos.toByteArray();
   String treeHeader = "tree " + raw.length + "\0";
-  byte[] full = new byte[treeHeader.length() + raw.length];
+  byte[] full = concatenate(treeHeader.getBytes(StandardCharsets.UTF_8), raw);
 
-  System.arraycopy(treeHeader, 0, full, 0, treeHeader.length());
-  System.arraycopy(raw, 0, full, treeHeader.length(), raw.length);
-  
   String treeSha = computeSHA1(full);  
   String treeDir = ".git/objects/" + treeSha.substring(0, 2);
   String treeFile = treeSha.substring(2);
@@ -250,6 +247,13 @@ for (int i = 0; i < bytes.length; i++) {
 
     } catch (NoSuchAlgorithmException e) {
         throw new RuntimeException("SHA-1 algorithm not found", e);
-    }
+  }
+ 
+}
+private static byte[] concatenate(byte[] a, byte[] b) {
+  byte[] result = new byte[a.length + b.length];
+  System.arraycopy(a, 0, result, 0, a.length);
+  System.arraycopy(b, 0, result, a.length, b.length);
+  return result; 
 }
 }
