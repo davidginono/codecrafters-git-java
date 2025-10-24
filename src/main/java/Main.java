@@ -73,11 +73,11 @@ public class Main {
     
             // 2) Building header using byte length, and concatenate as bytes
             String header = "blob " + content.length + "\0";
-            byte[] headerBytes = header.getBytes(StandardCharsets.UTF_8);
+            byte[] treeHeader = header.getBytes(StandardCharsets.UTF_8);
     
-            byte[] full = new byte[headerBytes.length + content.length];
-            System.arraycopy(headerBytes, 0, full, 0, headerBytes.length);
-            System.arraycopy(content, 0, full, headerBytes.length, content.length);
+            byte[] full = new byte[treeHeader.length + content.length];
+            System.arraycopy(treeHeader, 0, full, 0, treeHeader.length);
+            System.arraycopy(content, 0, full, treeHeader.length, content.length);
     
             // 3) Hash (SHA-1 for classic Git)
             MessageDigest md = MessageDigest.getInstance("SHA-1");
@@ -137,8 +137,118 @@ public class Main {
         // TODO: handle exception
       }
     }
+    case "write-tree" ->{
+      try {
+        String treeSha = writeTree(new File("."));
+        System.out.println(treeSha);
+      } catch (Exception e) {
+        // TODO: handle exception
+      }
+    }
     
       default -> System.out.println("Unknown command: " + command);
     }
   }
+
+
+
+
+  public static String writeTree(File dir) throws IOException, NoSuchAlgorithmException{
+  File[] files = dir.listFiles((d, name)->!name.equals(".git"));   
+
+  ByteArrayOutputStream baos = new ByteArrayOutputStream();
+
+  for (File file : files) {
+    String mode;
+    String name=file.getName();
+    String sha;
+    
+    if(file.isDirectory()){
+      mode= "40000";
+      sha =writeTree(file);
+    }else{
+      // 1) Reading raw bytes
+      byte[] content = Files.readAllBytes(Paths.get("./" + file));
+      
+      // 2) Building header using byte length, and concatenate as bytes
+      String header = "blob " + content.length + "\0";
+      byte[] treeHeader = header.getBytes(StandardCharsets.UTF_8);
+      
+      byte[] full = new byte[treeHeader.length + content.length];
+      System.arraycopy(treeHeader, 0, full, 0, treeHeader.length);
+      System.arraycopy(content, 0, full, treeHeader.length, content.length);
+
+      // 3) Hash (SHA-1 for classic Git)
+      MessageDigest md = MessageDigest.getInstance("SHA-1");
+      byte[] hash = md.digest(full);
+
+      // 4) Hex encoding
+      StringBuilder builder = new StringBuilder();
+      for (byte b : hash) builder.append(String.format("%02x", b));
+       sha = builder.toString();
+
+      // 5) Creating directories
+      File ndir = new File(".git/objects", sha.substring(0, 2));
+      if (!ndir.exists()) ndir.mkdirs();
+
+      // 6) Writing zlib-compressed object; ensure stream is finished/closed
+      File theFile = new File(ndir, sha.substring(2));
+      try (FileOutputStream fos = new FileOutputStream(theFile);
+           DeflaterOutputStream dos = new DeflaterOutputStream(fos)) {
+          dos.write(full);
+          // dos.finish(); // optional; close() will call finish()
+      }
+      mode = "100644";
+
+    }
+     
+      baos.write((mode +" "+ name).getBytes(StandardCharsets.UTF_8));
+      baos.write(0);
+      baos.write(hexToByte(sha));
+    
+  } 
+
+  byte[] raw = baos.toByteArray();
+  String treeHeader = "tree " + raw.length + "\0";
+  byte[] full = new byte[treeHeader.length() + raw.length];
+
+  System.arraycopy(treeHeader, 0, full, 0, treeHeader.length());
+  System.arraycopy(raw, 0, full, treeHeader.length(), raw.length);
+  
+  String treeSha = computeSHA1(full);  
+  String treeDir = ".git/objects/" + treeSha.substring(0, 2);
+  String treeFile = treeSha.substring(2);
+  new File(treeDir).mkdirs();
+  try (FileOutputStream fos = new FileOutputStream(treeDir + "/" + treeFile);
+       DeflaterOutputStream dos = new DeflaterOutputStream(fos)) {
+      dos.write(full);
+  }
+    return treeSha;
+
+  }
+  public static byte[] hexToByte(String hex){
+    byte[] bytes = new byte[hex.length() / 2];
+for (int i = 0; i < bytes.length; i++) {
+    int index = i * 2;
+    int j = Integer.parseInt(hex.substring(index, index + 2), 16);
+    bytes[i] = (byte) j;
+}
+    return bytes;
+  }
+
+  private static String computeSHA1(byte[] data) {
+    try {
+
+        MessageDigest md = MessageDigest.getInstance("SHA-1");
+        byte[] hash = md.digest(data);
+        StringBuilder hexString = new StringBuilder();
+        for (byte b : hash) {
+            hexString.append(String.format("%02x", b));
+        }
+        return hexString.toString();
+
+    } catch (NoSuchAlgorithmException e) {
+        throw new RuntimeException("SHA-1 algorithm not found", e);
+    }
+}
 }
