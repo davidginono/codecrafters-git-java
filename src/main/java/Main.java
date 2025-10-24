@@ -178,7 +178,7 @@ public class Main {
       byte[] full = new byte[treeHeader.length + content.length];
       System.arraycopy(treeHeader, 0, full, 0, treeHeader.length);
       System.arraycopy(content, 0, full, treeHeader.length, content.length);
-
+ 
       // 3) Hash (SHA-1 for classic Git)
       MessageDigest md = MessageDigest.getInstance("SHA-1");
       byte[] hash = md.digest(full);
