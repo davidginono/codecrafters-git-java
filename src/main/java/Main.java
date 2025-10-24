@@ -10,6 +10,8 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.zip.DataFormatException;
 import java.util.zip.DeflaterInputStream;
 import java.util.zip.DeflaterOutputStream;
@@ -156,6 +158,9 @@ public class Main {
 
   public static String writeTree(File dir) throws IOException, NoSuchAlgorithmException{
   File[] files = dir.listFiles((d, name)->!name.equals(".git"));   
+
+  Arrays.sort(files, Comparator.comparing(File::getName)); // Sort!
+  
 
   ByteArrayOutputStream baos = new ByteArrayOutputStream();
 
