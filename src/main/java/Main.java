@@ -107,38 +107,67 @@ public class Main {
             e.printStackTrace();
         }
     }
-    case "ls-tree" ->{
-      String sha = args[2];
+    case "ls-tree" -> {
+      String flag = args[1];      // should be --name-only
+      String sha  = args[2];
+  
       try {
-        byte[] contents = Files.readAllBytes(Paths.get(".git/objects/"+sha.substring(0,2)+"/"+sha.substring(2)));
-        Inflater inflater = new Inflater();
-        inflater.setInput(contents);
-        try (ByteArrayOutputStream baos = new ByteArrayOutputStream()) {
-          byte[] b = new byte[1024];
-          while(!inflater.finished()){
-            int size =inflater.inflate(b);
-            baos.write(b,0,size);
+          // 1. Read and inflate the object
+          byte[] compressed = Files.readAllBytes(
+              Paths.get(".git/objects/" + sha.substring(0,2) + "/" + sha.substring(2))
+          );
+  
+          Inflater inflater = new Inflater();
+          inflater.setInput(compressed);
+  
+          ByteArrayOutputStream baos = new ByteArrayOutputStream();
+          byte[] buf = new byte[1024];
+          while (!inflater.finished()) {
+              int n = inflater.inflate(buf);
+              baos.write(buf, 0, n);
           }
-          String[] decom = baos.toString().split("\0");
-          for(int n =0; n< decom.length; n++){
-            if(n>=1){
-              String[] sub = decom[n].split(" ");
-              if (sub.length<2) {
-                break;
-              } else {
-                String fileName =sub[1];
-                System.out.print(fileName);
+  
+          byte[] decompressed = baos.toByteArray();
+  
+          // 2. Skip header: "tree <len>\0"
+          int idx = 0;
+          while (idx < decompressed.length && decompressed[idx] != 0) {
+              idx++;
+          }
+          idx++; // skip the '\0' itself
+  
+          // 3. Parse entries
+          while (idx < decompressed.length) {
+              // 3a. Read mode string until space
+              int modeStart = idx;
+              while (decompressed[idx] != ' ') {
+                  idx++;
               }
-            }
+              // String mode = new String(decompressed, modeStart, idx - modeStart, StandardCharsets.UTF_8);
+              idx++; // skip space
+  
+              // 3b. Read filename until NUL
+              int nameStart = idx;
+              while (decompressed[idx] != 0) {
+                  idx++;
+              }
+              String fileName = new String(decompressed, nameStart, idx - nameStart, StandardCharsets.UTF_8);
+              idx++; // skip the NUL
+  
+              // 3c. Next 20 bytes = SHA-1 (binary). Skip them.
+              idx += 20;
+  
+              // 3d. Output the filename
+              System.out.println(fileName);
           }
-
-        } catch (IOException e) {
-          // TODO: handle exception
-        }
-      } catch (FileNotFoundException e) {
-        // TODO: handle exception
+  
+      } catch (IOException e) {
+          throw new RuntimeException(e);
+      } catch (DataFormatException e) {
+          throw new RuntimeException(e);
       }
-    }
+  }
+  
     case "write-tree" ->{ 
       
         String treeSha = writeTree(new File("."));
