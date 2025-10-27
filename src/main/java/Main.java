@@ -127,7 +127,7 @@ public class Main {
                 break;
               } else {
                 String fileName =sub[1];
-                System.out.println(fileName);
+                System.out.print(fileName);
               }
             }
           }
