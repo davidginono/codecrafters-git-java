@@ -139,7 +139,7 @@ public class Main {
         // TODO: handle exception
       }
     }
-    case "write-tree" ->{
+    case "write-tree" ->{ 
       
         String treeSha = writeTree(new File("."));
         //System.out.println("hello");
