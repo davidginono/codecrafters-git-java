@@ -10,8 +10,10 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.List;
 import java.util.zip.DataFormatException;
 import java.util.zip.DeflaterInputStream;
 import java.util.zip.DeflaterOutputStream;
@@ -77,9 +79,7 @@ public class Main {
             String header = "blob " + content.length + "\0";
             byte[] treeHeader = header.getBytes(StandardCharsets.UTF_8);
     
-            byte[] full = new byte[treeHeader.length + content.length];
-            System.arraycopy(treeHeader, 0, full, 0, treeHeader.length);
-            System.arraycopy(content, 0, full, treeHeader.length, content.length);
+            byte[] full = concatenate(treeHeader, content);
     
             // 3) Hash (SHA-1 for classic Git)
             MessageDigest md = MessageDigest.getInstance("SHA-1");
@@ -146,7 +146,52 @@ public class Main {
         System.out.println(treeSha);
       
         // TODO: handle exception
-    } 
+    }
+    case "commit-tree"->{
+      String treeSha = args[1];
+            List<String> parentShas = new ArrayList<>();
+            for (int i = 2; i < args.length - 1; i++) {
+                if (args[i].equals("-p")) {
+                    parentShas.add(args[i + 1]);
+                }
+            }
+            String commitMessage = args[args.length - 1];
+
+            String authorName = "sabya";
+            String authorEmail = "sabya@sachi.com";
+            String committerName = "Committer Name";
+            String committerEmail = "sabya@abcd.com";
+            long timestamp = System.currentTimeMillis() / 1000;
+
+            String parentCommitShas = String.join(" ", parentShas);
+            String commitContent = String.format("tree %s\n", treeSha);
+            if (!parentCommitShas.isEmpty()) {
+                commitContent += String.format("parent %s\n", parentCommitShas);
+            }
+            commitContent += String.format("author %s <%s> %d +0000\n", authorName, authorEmail, timestamp);
+            commitContent += String.format("committer %s <%s> %d +0000\n", committerName, committerEmail, timestamp);
+            commitContent += "\n" + commitMessage + "\n";
+
+            byte[] commitBytes = commitContent.getBytes(StandardCharsets.UTF_8);
+            byte[] header = ("commit " + commitBytes.length + "\0").getBytes(StandardCharsets.UTF_8);
+            byte[] commitObject = concatenate(header, commitBytes);
+            String commitHash = computeSHA1(commitObject);
+            File dir = new File(".git/objects", commitHash.substring(0, 2));
+            if (!dir.exists()) dir.mkdirs();
+    
+            //  Writing zlib-compressed object; ensure stream is finished/closed
+            File theFile = new File(dir, commitHash.substring(2));
+            try (FileOutputStream fos = new FileOutputStream(theFile);
+                 DeflaterOutputStream dos = new DeflaterOutputStream(fos)) {
+                dos.write(commitObject);
+            }
+    
+
+            System.out.println(commitHash);
+
+
+
+    }
     
     
       default -> System.out.println("Unknown command: " + command);
