@@ -13,6 +13,10 @@ import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
+import org.eclipse.jgit.api.Git;
+import org.eclipse.jgit.api.errors.GitAPIException;
+import org.eclipse.jgit.api.errors.InvalidRemoteException;
+import org.eclipse.jgit.api.errors.TransportException;
 import java.util.List;
 import java.util.zip.DataFormatException;
 import java.util.zip.DeflaterInputStream;
@@ -176,6 +180,11 @@ public class Main {
       
         // TODO: handle exception
     }
+    case "clone" -> {
+      String repoURL = args[1];
+      String targetDir = args[2];
+      cloneRepo(repoURL, targetDir);
+    }
     case "commit-tree"->{
       String treeSha = args[1];
             List<String> parentShas = new ArrayList<>();
@@ -226,7 +235,14 @@ public class Main {
       default -> System.out.println("Unknown command: " + command);
     }
   }
-
+  private static void cloneRepo(String repoURL, String targetDir) {
+    try {
+      Git.cloneRepository().setURI(repoURL).setDirectory(new File(targetDir)).call();
+    }
+    catch (GitAPIException e) {
+      throw new RuntimeException(e);
+    }
+  }
 
 
 
